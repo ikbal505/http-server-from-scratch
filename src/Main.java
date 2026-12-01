@@ -1,3 +1,4 @@
+
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.ServerSocket;
@@ -6,41 +7,49 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
+    public class Main {
+        public static void main(String[] args) throws IOException {
+            // 1) Yolları tanımla
+            Router router = new Router();
 
-public class Main{
-    static void main() throws IOException{
-        ServerSocket serverSocket= new ServerSocket (8080);
-        System.out.println("sunucu 8080 portunda bekliyor...");
+            router.get("/", request -> HttpResponse.ok(
+                    "<h1>Ana sayfa</h1><p>İkbal'in sunucusuna hoş geldin!</p>"));
 
-        while(true) {
+            router.get("/hello", request -> {
+                String name = request.getQueryParam("name", "yabancı");
+                return HttpResponse.ok("<h1>Merhaba " + HttpResponse.escapeHtml(name) + "!</h1>");
+            });
 
-            Socket client = serverSocket.accept();// burası önemli bu satırda durup bekler blocking call denir
-            System.out.println("biri bağlandı!" + client.getInetAddress());
-            
+            router.get("/hakkimda", request -> HttpResponse.ok(
+                    "<h1>Hakkımda</h1><p>Yazılım mühendisliği öğrencisiyim ve bu sunucuyu sıfırdan yazdım.</p>"));
 
-        BufferedReader reader = new BufferedReader(
-                new InputStreamReader(client.getInputStream()));
+            // 2) Kapıyı aç ve müşterileri bekle
+            ServerSocket serverSocket = new ServerSocket(8080);
+            System.out.println("Sunucu 8080 portunda bekliyor...");
 
-        String line;
-        while ((line = reader.readLine()) != null && !line.isEmpty()) {
-            System.out.println(line);
-
+            while (true) {
+                Socket client = serverSocket.accept();
+                handleClient(client, router);
+            }
         }
 
-        String body = "<h1>Merhaba İkbal!</h1>";
-        byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
+        private static void handleClient(Socket client, Router router) {
+            try (client) {
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
 
-        String headers =
-                "HTTP/1.1 200 OK\r\n" +
-                        "Content-Type: text/html; charset=UTF-8\r\n" +
-                        "Content-Length: " + bodyBytes.length + "\r\n" +
-                        "\r\n";
+                HttpRequest request = HttpRequest.parse(reader);
+                if (request == null) {
+                    return;
+                }
 
-        OutputStream out = client.getOutputStream();
-        out.write(headers.getBytes(StandardCharsets.UTF_8));
-        out.write(bodyBytes);
-        out.flush();
-        client.close();
+                HttpResponse response = router.handle(request);
+                System.out.println(request.getMethod() + " " + request.getPath()
+                        + " -> " + response.getStatusCode());
 
+                response.writeTo(client.getOutputStream());
+            } catch (IOException e) {
+                System.out.println("Bağlantı hatası: " + e.getMessage());
+            }
+        }
     }
-}}
