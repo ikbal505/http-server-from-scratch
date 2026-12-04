@@ -21,7 +21,7 @@ public class Router {
         try {
             return handler.handle(request);
         } catch (RuntimeException e) {
-            System.out.println("Handler hatası: " + e.getMessage());
+            System.out.println("Handler error on " + request.getPath() + ": " + e);
             return HttpResponse.serverError();
         }
     }

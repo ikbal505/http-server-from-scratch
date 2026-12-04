@@ -22,7 +22,7 @@ public class HttpRequest {
     }
 
     public static HttpRequest parse(BufferedReader reader) throws IOException {
-        // 1) İlk satır: "GET /hello?name=Ikbal HTTP/1.1"
+        // 1) Request line: "GET /hello?name=Ikbal HTTP/1.1"
         String requestLine = reader.readLine();
         if (requestLine == null || requestLine.isEmpty()) {
             return null;
@@ -36,7 +36,7 @@ public class HttpRequest {
         String fullPath = parts[1];
         String version = parts[2];
 
-        // 2) Path ve query'yi ayır: "/hello" + "name=Ikbal"
+        // 2) Split path and query: "/hello" + "name=Ikbal"
         String path = fullPath;
         String query = "";
         if (fullPath.contains("?")) {
@@ -46,7 +46,7 @@ public class HttpRequest {
         }
         Map<String, String> queryParams = parseQuery(query);
 
-        // 3) Header'lar: "Anahtar: Değer"
+        // 3) Headers: "Key: Value" (names are case-insensitive)
         Map<String, String> headers = new HashMap<>();
         String line;
         while ((line = reader.readLine()) != null && !line.isEmpty()) {
